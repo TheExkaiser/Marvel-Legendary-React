@@ -41,6 +41,15 @@ export default function DevNoticePopup() {
             <img src={`${import.meta.env.BASE_URL}icons/sets/secret_wars_vol_1.png`} alt="" />
             <strong>Secret Wars Volume 1</strong>
           </div>
+          <div className="dev-notice-set">
+            <img src={`${import.meta.env.BASE_URL}icons/sets/secret_wars_vol_2.png`} alt="" />
+            <strong>Secret Wars Volume 2</strong>
+          </div>
+          <div className="dev-notice-set">
+            <img src={`${import.meta.env.BASE_URL}icons/sets/secret_wars_vol_1.png`} alt="" />
+            <img src={`${import.meta.env.BASE_URL}icons/sets/secret_wars_vol_2.png`} alt="" />
+            <strong>Secret Wars Vol. 1 + 2</strong>
+          </div>
         </div>
         <p>Minor undiscovered bugs may still occur.</p>
         <p className="dev-notice-hint">Click anywhere to close</p>
