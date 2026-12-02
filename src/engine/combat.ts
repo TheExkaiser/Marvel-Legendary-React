@@ -72,6 +72,8 @@ async function resolveVillainDefeatHooks(
     if (!(state.activeVillainDefeatHooks ?? []).includes(card.instanceId)) continue
     await villainDefeatHooks.get(card.cardId)?.(state, ui, card, villain)
   }
+  // Zdolność samego Villaina po trafieniu do Victory Pile (Gamora, Rocket, Whizzer, Fateful Resurrection)
+  await getVillainAbilities(villain.cardId)?.onDefeated?.(state, ui, villain)
 }
 
 function enemiesCostRecruit(state: GameState): boolean {
@@ -90,7 +92,7 @@ function availableAttack(state: GameState, cardId: string): number {
 /** Czy gracza stać na walkę z tym Villainem. Te same warunki co w fightVillain, ale bez wykonywania akcji (podświetlanie w UI). */
 export function canAffordVillain(state: GameState, villain: CardInstance): boolean {
   if (state.status !== 'playing') return false
-  if (!canDefeatVillain(state, villain.cardId)) return false
+  if (!canDefeatVillain(state, villain.cardId, villain)) return false
   const strength = getEffectiveStrength(state, villain) ?? 0
   return availableAttack(state, villain.cardId) >= strength
 }
@@ -360,7 +362,7 @@ export async function defeatVillainFromDeck(
   assertPlaying(state)
   const villain = state.villainDeck[state.villainDeck.length - 1]
   if (!villain) return false
-  if (!canDefeatVillain(state, villain.cardId)) return false
+  if (!canDefeatVillain(state, villain.cardId, villain)) return false
 
   if (payAttack) {
     const strength = getEffectiveStrength(state, villain) ?? 0
@@ -412,7 +414,7 @@ export async function fightVillain(
   if (cityIndex === -1 && !isHqVillain) throw new Error(`Złoczyńcy ${instanceId} nie ma w mieście`)
 
   const villain = isHqVillain ? state.hq[hqIndex]! : state.city[cityIndex]!
-  if (!canDefeatVillain(state, villain.cardId)) {
+  if (!canDefeatVillain(state, villain.cardId, villain)) {
     throw new Error('Nie możesz teraz pokonać tego złoczyńcy (niespełniony warunek)')
   }
 
@@ -422,6 +424,12 @@ export async function fightVillain(
   }
 
   await spendAttack(state, strength, ui, villain.cardId)
+
+  // Mastermind stojący w mieście (King Hyperion): walka z nim to zdobycie Tactica, a sam zostaje w mieście
+  if ((state.masterminds ?? [state.mastermind]).some((mastermind) => mastermind.instanceId === villain.instanceId)) {
+    await claimTactic(state, ui, villain)
+    return
+  }
 
   const fightEffectsResolved = await resolveVillainFightEffects(state, ui, villain)
   const toDiscard = fightEffectsResolved && goesToDiscard(state, villain.cardId)
@@ -463,7 +471,7 @@ export async function defeatVillainFree(state: GameState, instanceId: string, ui
   if (index === -1) throw new Error(`Złoczyńcy ${instanceId} nie ma w mieście`)
 
   const villain = state.city[index]!
-  if (!canDefeatVillain(state, villain.cardId)) {
+  if (!canDefeatVillain(state, villain.cardId, villain)) {
     throw new Error('Nie możesz teraz pokonać tego złoczyńcy (niespełniony warunek)')
   }
 
@@ -503,8 +511,15 @@ async function claimTactic(state: GameState, ui: UiAdapter, mastermind: CardInst
     await asEnemyEffect(state, () => ability(state, { self: tactic, ui }))
   }
 
+  await getScheme(state).afterTacticClaimed?.(state, tactic, mastermind, ui)
+
+  // Tactic może zostać zwrócony przez własny efekt albo przez regułę Scheme'u
+  // (np. Fateful Resurrection). Sprawdzamy to dopiero po obu hookach; wcześniej
+  // Scheme hook wykonywał się już po odłożeniu Tactica do Victory Pile.
   const returned = tactics.some((t) => t.instanceId === tactic.instanceId)
-  if (!returned) state.defeated.push(tactic)
+  // Tactic zdobyty jako Hero (Shiklah's Husband, Deadpool) leży już u gracza i nie trafia do Victory Pile
+  const gained = [...state.discard, ...state.hand, ...state.deck].some((card) => card.instanceId === tactic.instanceId)
+  if (!returned && !gained) state.defeated.push(tactic)
 
   logEvent(state, `Tactic claimed: ${state.cards[tactic.cardId].name}`)
 
@@ -681,4 +696,14 @@ export async function fightNextToMastermind(state: GameState, ui: UiAdapter): Pr
 
   await getScheme(state).afterVillainDefeated?.(state, henchman, ui)
   await resolveVillainDefeatHooks(state, ui, henchman)
+}
+
+/** Czy stać Cię na walkę z kartą spoza miasta za podany Attack (Invade the Inferno). Liczy się tak jak w zwykłej walce. */
+export function canPayAttackCost(state: GameState, amount: number, cardId: string): boolean {
+  return availableAttack(state, cardId) >= amount
+}
+
+/** Wydaje Attack na walkę z kartą spoza miasta, tak jak zwykła walka (Invade the Inferno). */
+export async function payAttackCost(state: GameState, amount: number, ui: UiAdapter, cardId: string): Promise<void> {
+  await spendAttack(state, amount, ui, cardId)
 }

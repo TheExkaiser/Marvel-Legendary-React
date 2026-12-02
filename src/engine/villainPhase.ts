@@ -160,7 +160,7 @@ export async function escapeVillain(state: GameState, villain: CardInstance, ui:
   }
   delete state.captives[villain.instanceId]
 
-  getScheme(state).onVillainEscaped?.(state, villain, lost)
+  await getScheme(state).onVillainEscaped?.(state, villain, lost)
 
   const escapeAbilities = getVillainAbilities(villain.cardId)
   if (escapeAbilities?.onEscape) {
@@ -217,7 +217,7 @@ export async function enterCity(state: GameState, villain: CardInstance, ui: UiA
 }
 
 /** Scheme Twist: licznik, popup, efekt scheme'u, ewentualny hook Game Mode. */
-async function resolveTwist(
+export async function resolveTwist(
   state: GameState,
   twist: CardInstance,
   ui: UiAdapter,

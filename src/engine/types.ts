@@ -10,7 +10,7 @@ export interface CardData {
   recruit?: number
   strength?: number
   vp?: number
-  kind?: 'wound' | 'bystander' | 'twist' | 'masterstrike' | 'token'
+  kind?: 'wound' | 'bystander' | 'twist' | 'masterstrike' | 'token' | 'ambition'
   team?: string[]
   type?: string[]
   text?: string
@@ -166,6 +166,13 @@ export interface GameState {
   newHandDiscardCount?: number // Force of Eternity: ile kart odrzucić po dobraniu nowej ręki na koniec tury
   hqRecruitBonuses?: Record<string, number> // Underground Riches: jednorazowa pula Recruit do wydania na Bohaterów w polu HQ pod daną lokacją (klucz: nazwa z CITY_NAMES, reset w endTurn)
   hqCardCostReductions?: Record<string, number> // Infiltrate HQ: discount tied to the replacement Hero instance
+  hqCardCostReductionsThisTurn?: Record<string, number> // Upside-down Thinking: obniżka kosztu Bohatera w HQ tylko do końca tury (klucz: instanceId, reset w endTurn)
+  koPileAtTurnStart?: string[] // instanceId kart w KO Pile na początku tury; "KO'd this turn" = reszta (Rise from the Ashes)
+  nextHeroHasWallCrawlThisTurn?: boolean // Spider-Infected: następny zdobyty (zrekrutowany) Bohater ma w tej turze Wall-Crawl
+  oncePerTurnUsed?: Record<string, boolean> // zdolności "once this turn" (Invade the Inferno), klucz dowolny, reset w endTurn
+  mastermindHeroStacks?: Record<string, CardInstance[]> // Bohaterowie ułożeni obok wzniesionego Mastermina ('92 Professor X), klucz: instanceId Mastermina, wierzch = koniec
+  villainPhaseActive?: boolean // true tylko podczas fazy Villaina ("it is not your turn", Guerrilla Warfare)
+  setAsideUntilVillainPhaseEnds?: CardInstance[] // karty odłożone na bok w fazie Villaina, wracają do ręki na jej koniec
   schemeTwists?: CardInstance[] // Twisty odłożone obok Scheme'u
   masterStrikesResolved?: number // ile Master Strike'ów już się rozpatrzyło w tej grze
   extraHenchmenCardIds?: string[] // id kart dodatkowej grupy henchmenów (Annihilation Wave)
@@ -210,6 +217,7 @@ export interface GameSetup {
   scheme: SchemeDef
   gameMode: GameModeDef
   twist: CardData
+  ambitionCards?: CardData[]
 }
 
 export interface SchemeDef {
@@ -224,6 +232,7 @@ export interface SchemeDef {
   extraHenchmenGroups?: number
   // Ile losowych INNYCH Mastermindów dołącza do gry (ich karty trafiają do state.cards, a dane do state.extraMasterminds)
   extraMasterminds?: number
+  ambitionCards?: number
   trackMasterStrikes?: boolean // pokazuje w panelu licznik rozpatrzonych Master Strike'ów (Crush Them With My Bare Hands)
   escapeLimit?: number
   text?: string
@@ -252,7 +261,9 @@ export interface SchemeDef {
 
   onVillainEntered?: (state: GameState, villain: CardInstance) => void
   afterVillainDefeated?: (state: GameState, villain: CardInstance, ui: UiAdapter) => void | Promise<void>
-  onVillainEscaped?: (state: GameState, villain: CardInstance, lostCaptives: CardInstance[]) => void
+  // Po efekcie Fight zdobytego Tactica, jeszcze przed tym, jak trafi do Victory Pile (The Fountain of Eternal Life: Tactics mają Fateful Resurrection)
+  afterTacticClaimed?: (state: GameState, tactic: CardInstance, mastermind: CardInstance, ui: UiAdapter) => void | Promise<void>
+  onVillainEscaped?: (state: GameState, villain: CardInstance, lostCaptives: CardInstance[]) => void | Promise<void>
   checkLoss?: (state: GameState) => boolean
 
   villainStrengthModifier?: (state: GameState, instance: CardInstance) => number
@@ -319,6 +330,7 @@ export interface SetData {
   villainGroups: CardGroup[]
   henchmenGroups: CardGroup[]
   bystanderGroups: CardGroup[] // grupy Bystanderów do wyboru w setupie (zwykli w Core Set, specjalni w dodatkach)
+  ambitions?: CardData[]
   sidekickCards?: DeckEntry
   masterminds: MastermindData[]
   shared?: SharedCards   // tylko zestawy, które je dostarczają (Core Set)
