@@ -133,6 +133,7 @@ function GameScreen({
     return orderA - orderB || dataA.name.localeCompare(dataB.name)
   })
   const [viewingCaptivesOf, setViewingCaptivesOf] = useState<string | null>(null)
+  const [additionalMastermindsOpen, setAdditionalMastermindsOpen] = useState(false)
   
   const [viewingPile, setViewingPile] = useState<'victory' | 'ko' | 'discard' | 'teleport' | 'escaped' | null>(null)
 
@@ -144,6 +145,48 @@ function GameScreen({
   const [resourceDeltaEventId, setResourceDeltaEventId] = useState(0)
   const victoryPoints = sumVictoryPoints(state, victoryPile(state))
   const playerShards = state.shards ?? 0
+  const additionalMasterminds = (state.masterminds ?? []).filter((mastermind) =>
+    mastermind.instanceId !== state.mastermind.instanceId &&
+    !(state.defeatedMastermindIds ?? []).includes(mastermind.instanceId),
+  )
+
+  const renderAdditionalMastermind = (mastermind: CardInstance, closeAfterClick = false) => {
+    const faceDown = mastermind.cardId === 'secret-wars-2-king-hyperion' &&
+      state.city.some((card) => card?.instanceId === mastermind.instanceId)
+
+    return (
+      <>
+        <div className="markers">
+          {state.singleFightMasterminds?.includes(mastermind.instanceId)
+            ? 'Mastermind'
+            : `Tactics: ${state.mastermindTactics?.[mastermind.instanceId]?.length ?? 0}`}
+        </div>
+        <CardView
+          data={state.cards[mastermind.cardId]}
+          onClick={faceDown ? undefined : () => {
+            if (closeAfterClick) setAdditionalMastermindsOpen(false)
+            act((s, ui) => fightMastermind(s, ui, mastermind.instanceId))
+          }}
+          highlight={faceDown ? undefined : canAffordMastermindTarget(state, mastermind) ? 'attack' : undefined}
+          effectiveStrength={getEffectiveStrength(state, mastermind)}
+          strengthResource={negativeZoneActive ? 'recruit' : 'attack'}
+          capturedCards={getCapturedCards(state, mastermind.instanceId)}
+          shards={shardsOn(state, mastermind)}
+          faceDown={faceDown}
+        />
+        {mastermindStackTop(state, mastermind.instanceId) && (
+          <DeckPile
+            count={state.mastermindHeroStacks?.[mastermind.instanceId]?.length ?? 0}
+            deckId={`mastermind-stack-${mastermind.instanceId}`}
+            topCard={state.cards[mastermindStackTop(state, mastermind.instanceId)!.cardId]}
+            label="Stacked Heroes (recruit the top card)"
+            onClick={() => act((s) => recruitFromMastermindStack(s, mastermind.instanceId))}
+            highlight={canAffordMastermindStack(state, mastermind.instanceId) ? 'buy' : undefined}
+          />
+        )}
+      </>
+    )
+  }
   const mastermindActions = (scheme.mastermindActions ?? [])
     .filter((action) => action.canActivate(state))
     .map((action) => ({
@@ -287,46 +330,35 @@ function GameScreen({
       {/* ===== Mastermind (po lewej) + Miasto + talia villainów (po prawej) ===== */}
       <div className="board-top">
         <div className="mastermind-slot">
-          <div className="additional-masterminds">
-            {(state.masterminds ?? []).filter((mastermind) =>
-              mastermind.instanceId !== state.mastermind.instanceId &&
-              !(state.defeatedMastermindIds ?? []).includes(mastermind.instanceId),
-            ).map((mastermind) => (
-              <div className="additional-mastermind" key={mastermind.instanceId}>
-                {(() => {
-                  const faceDown = mastermind.cardId === 'secret-wars-2-king-hyperion' &&
-                    state.city.some((card) => card?.instanceId === mastermind.instanceId)
-                  return <>
-                <div className="markers">
-                  {state.singleFightMasterminds?.includes(mastermind.instanceId)
-                    ? 'Mastermind'
-                    : `Tactics: ${state.mastermindTactics?.[mastermind.instanceId]?.length ?? 0}`}
+          {additionalMasterminds.length > 0 && (
+            <div className="additional-masterminds">
+              {additionalMasterminds.length === 1 ? (
+                <div className="additional-mastermind">
+                  {renderAdditionalMastermind(additionalMasterminds[0])}
                 </div>
-                <CardView
-                  data={state.cards[mastermind.cardId]}
-                  onClick={faceDown ? undefined : () => act((s, ui) => fightMastermind(s, ui, mastermind.instanceId))}
-                  highlight={faceDown ? undefined : canAffordMastermindTarget(state, mastermind) ? 'attack' : undefined}
-                  effectiveStrength={getEffectiveStrength(state, mastermind)}
-                  strengthResource={negativeZoneActive ? 'recruit' : 'attack'}
-                  capturedCards={getCapturedCards(state, mastermind.instanceId)}
-                  shards={shardsOn(state, mastermind)}
-                  faceDown={faceDown}
-                />
-                {mastermindStackTop(state, mastermind.instanceId) && (
+              ) : (
+                <div
+                  className="additional-mastermind-stack"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Show ${additionalMasterminds.length} additional masterminds`}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setAdditionalMastermindsOpen(true)
+                    }
+                  }}
+                >
                   <DeckPile
-                    count={state.mastermindHeroStacks?.[mastermind.instanceId]?.length ?? 0}
-                    deckId={`mastermind-stack-${mastermind.instanceId}`}
-                    topCard={state.cards[mastermindStackTop(state, mastermind.instanceId)!.cardId]}
-                    label="Stacked Heroes (recruit the top card)"
-                    onClick={() => act((s) => recruitFromMastermindStack(s, mastermind.instanceId))}
-                    highlight={canAffordMastermindStack(state, mastermind.instanceId) ? 'buy' : undefined}
+                    count={additionalMasterminds.length}
+                    deckId="additional-masterminds"
+                    topCard={state.cards[additionalMasterminds[0].cardId]}
+                    onClick={() => setAdditionalMastermindsOpen(true)}
                   />
-                )}
-                  </>
-                })()}
-              </div>
-            ))}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="zone-title">Tactics: {state.tactics.length}</div>
           <CardView
             data={state.cards[state.mastermind.cardId]}
@@ -361,6 +393,7 @@ function GameScreen({
           />          
         </div>
 
+        <div className="board-lane">
         <div className="city-slot">
           <div className="zone-title">
             City (<span
@@ -382,9 +415,9 @@ function GameScreen({
             ))}
           </div>
           <div className="city-row">
-            <div className="row">
+            <div className="city-grid">
               {state.city.map((instance, i) => (
-                <div key={i}>
+                <div className="board-card-slot" key={i}>
                   {state.cityDestroyed?.[i] ? (
                     <div className="destroyed-city-token" title="Destroyed City">
                       <img
@@ -412,7 +445,7 @@ function GameScreen({
                 </div>
               ))}
             </div>
-            <div className="city-deck-group">
+            <div className="city-support">
               <DeckPile count={state.villainDeck.length} />
               {scheme.id === 'gotg_intergalactic_kree_nega_bomb' && (
                 <DeckPile
@@ -452,36 +485,37 @@ function GameScreen({
             )}
           </div>
         </div>
-      </div>
 
-      {/* ===== Rekrutacja: oficer + HQ + talia bohaterów (po prawej) ===== */}
       <section className="section-block section-block-hq">
         <h2 className="section-heading">HQ</h2>
-        <div className="row recruit-row">
+        <div className="hq-layout">
+        <div className="hq-utility">
         {state.sidekickCardId && (
           <div className="sidekick-slot">
+            <div className="hq-utility-label">Sidekicks</div>
             <DeckPile
               count={state.sidekickStack.length}
               deckId="sidekick-stack"
               topCard={state.cards[state.sidekickCardId]}
-              showCount={false}
               highlight={canAffordSidekick(state) ? 'buy' : undefined}
               onClick={state.sidekickStack.length > 0 ? () => act((s) => recruitSidekick(s)) : undefined}
             />
-            <div>Recruit: 2</div>
           </div>
         )}
-        <div className="officer-slot">
-          {state.officerDeck.length > 0 && (
-            <CardView
-              data={state.cards[state.officerCardId]}
-              flipId={state.officerDeck[state.officerDeck.length - 1].instanceId}
-              onClick={() => act((s) => recruitOfficer(s))}
+        {state.officerDeck.length > 0 && (
+          <div className="officer-slot">
+            <div className="hq-utility-label">S.H.I.E.L.D. Officers</div>
+            <DeckPile
+              count={state.officerDeck.length}
+              deckId="officer-deck"
+              topCard={state.cards[state.officerCardId]}
               highlight={canAffordOfficer(state) ? 'buy' : undefined}
+              onClick={() => act((s) => recruitOfficer(s))}
             />
-          )}
-          <div>Remaining: {state.officerDeck.length}</div>
+          </div>
+        )}
         </div>
+        <div className="hq-grid">
         {state.hq.map((instance, i) => {
           const explosions = state.hqExplosions?.[i] ?? 0
           const destroyed = state.hqDestroyed?.[i] ?? false
@@ -489,7 +523,7 @@ function GameScreen({
           const hqVillain = scheme.canFightVillainsInHq === true && !!hqData &&
             (hqData.villainGroup !== undefined || hqData.henchman === true)
           return (
-            <div key={instance?.instanceId ?? `hq-${i}`}>
+            <div className="board-card-slot" key={instance?.instanceId ?? `hq-${i}`}>
               {instance ? (
                 <CardView
                   data={state.cards[instance.cardId]}
@@ -528,13 +562,13 @@ function GameScreen({
             </div>
           )
         })}
+        </div>
         <div className="deck-end">
           <DeckPile count={state.heroDeck.length} deckId="hero-deck" />
         </div>
         </div>
       </section>
-
-      {/* ===== Zagrane karty + talia gracza (po prawej) ===== */}
+      {/* ===== Zagrane karty + talia gracza (w osi planszy) ===== */}
       <section className="section-block section-block-played">
         <h2 className="section-heading">Played ({playedRow.length})</h2>
         <div className="row-with-deck">
@@ -589,6 +623,8 @@ function GameScreen({
         </div>
         </div>
       </section>
+      </div>
+      </div>
 
       {/* ===== Ręka: wachlarz przyklejony do dołu ekranu ===== */}
       <div className="hand-dock">
@@ -644,6 +680,24 @@ function GameScreen({
       </button>
 
       {/* ===== Popupy: wybór karty, wybór opcji, info, jeńcy ===== */}
+      {additionalMastermindsOpen && (
+        <div className="modal-overlay" onClick={() => setAdditionalMastermindsOpen(false)}>
+          <div
+            className="modal-content additional-masterminds-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Additional Masterminds ({additionalMasterminds.length})</h3>
+            <div className="pile-grid additional-masterminds-list">
+              {additionalMasterminds.map((mastermind) => (
+                <div className="additional-mastermind-choice" key={mastermind.instanceId}>
+                  {renderAdditionalMastermind(mastermind, true)}
+                </div>
+              ))}
+            </div>
+            <p className="dismiss-hint">Press anywhere to close</p>
+          </div>
+        </div>
+      )}
       {cardPrompt && (
         <ChoicePrompt
           state={state}

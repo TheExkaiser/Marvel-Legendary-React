@@ -31,3 +31,12 @@
 src/engine/: types.ts, setup.ts, setupRules.ts, buildSetup.ts, setupChoices.ts, villainPhase.ts, combat.ts, recruit.ts, keywords.ts, wounds.ts
 src/data/sets/01_Core_Set/ i 02_Dark_City/: cards.ts, content.ts, abilities, schemes.ts, index.ts
 UI: GameScreen.tsx, useGame.ts, components/ (SetupMenu.tsx, CardView.tsx, RescuePrompt.tsx)
+
+## Zaimplementowane sety
+- Core Set
+- Dark City
+- Fantastic Four (FF)
+- Paint the Town Red (PTTR)
+- Guardians of the Galaxy (GotG)
+- Secret Wars Volume 1 (SW1)
+- Secret Wars Volume 2 (SW2) — przetestowane zostało wszystko poza kilkoma schematami.

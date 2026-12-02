@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { CardData } from '../engine/types'
+import { useMediaQuery } from '../useMediaQuery'
 
 // Rewers próbujemy wczytać w tej kolejności; jeśli oba pliki zawiodą, pokazujemy gradient
 const BACK_SOURCES = ['cardback.webp', 'cardback.png']
 const EDGE_COLORS = ['#f4eedb', '#a6a49d'] // na przemian jasny i ciemny = wrażenie stosu kartek
 const MAX_THICKNESS = 9 // px
+const MOBILE_DECK_QUERY = '(max-width: 600px), (max-height: 500px) and (orientation: landscape)'
 
 export function DeckPile({
   count,
@@ -26,6 +28,7 @@ export function DeckPile({
   showCount?: boolean
 }) {
   const [srcIndex, setSrcIndex] = useState(0)
+  const compactEdges = useMediaQuery(MOBILE_DECK_QUERY)
 
   // Pusta talia: przerywany kontur zamiast rewersu
   if (count === 0) {
@@ -42,7 +45,7 @@ export function DeckPile({
   }
 
   // Grubość zależy od liczby kart: mała talia jest cienka, duża gruba
-  const thickness = Math.min(MAX_THICKNESS, 2 + Math.ceil(count / 5))
+  const thickness = Math.min(compactEdges ? 4 : MAX_THICKNESS, 2 + Math.ceil(count / 5))
 
   // Białe "ścianki" z lewej i od dołu: kolejne cienie przesunięte o 1 px w lewo i w dół
   const edges = Array.from({ length: thickness }, (_, i) => {

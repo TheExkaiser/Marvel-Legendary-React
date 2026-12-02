@@ -19,12 +19,30 @@ export function SlideDrawer({ edge, tabLabel, children }: SlideDrawerProps) {
     <>
       <div
         className={`drawer-tab drawer-tab-${edge}`}
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-controls={`drawer-panel-${edge}`}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
+        onClick={() => {
+          if (window.matchMedia('(hover: none)').matches) {
+            setOpen((current) => !current)
+          } else {
+            setOpen(true)
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setOpen((current) => !current)
+          }
+        }}
       >
         {tabLabel}
       </div>
       <div
+        id={`drawer-panel-${edge}`}
         className={`drawer-panel drawer-panel-${edge}${open ? ' drawer-panel-open' : ''}`}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
