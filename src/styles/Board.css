@@ -1,21 +1,46 @@
-/* Plansza: Mastermind, miasto, HQ, sekcje (wydzielone z App.css) */
+/* Board layout. City and HQ deliberately share the same five-column track. */
+
+.app {
+  --board-card-size: clamp(72px, 11vw, 120px);
+  --board-gap: clamp(5px, 1vw, 12px);
+  --board-utility-width: calc(var(--board-card-size) + var(--board-card-size) + var(--board-gap) + var(--board-gap) + 4px);
+  --board-lane-width: calc(
+    var(--board-card-size) + var(--board-card-size) + var(--board-card-size) +
+    var(--board-card-size) + var(--board-card-size) +
+    var(--board-gap) + var(--board-gap) + var(--board-gap) + var(--board-gap)
+  );
+  --board-label-size: 20px;
+}
 
 .board-top {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-  padding: 14px;
-  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: var(--board-utility-width) minmax(0, 1fr);
+  gap: clamp(10px, 2vw, 24px);
+  align-items: start;
+  padding: clamp(8px, 1.5vw, 14px);
+  border: none;
   border-radius: 16px;
-  background: linear-gradient(160deg, rgba(56, 225, 255, 0.07), rgba(255, 61, 87, 0.06));
+  background: transparent;
+}
+
+@media (min-width: 701px) {
+  .board-top {
+    transform: translateX(-24px);
+  }
+}
+
+.board-lane {
+  min-width: 0;
 }
 
 .mastermind-slot {
   position: relative;
-  flex-shrink: 0;
   display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
+  justify-self: end;
+  width: var(--board-card-size);
 }
 
 .additional-masterminds {
@@ -36,10 +61,10 @@
 }
 
 .zone-title {
-  min-height: 44px; /* wspólna wysokość, żeby karty były na tym samym poziomie */
+  min-height: 44px;
   margin: 0 0 10px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--board-label-size);
   font-weight: 700;
   color: var(--text);
 }
@@ -60,71 +85,53 @@
   outline-offset: 2px;
 }
 
-.officer-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-right: 14px;
-  margin-right: 8px;
-  border-right: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.sidekick-slot {
-  position: absolute;
-  top: 0;
-  right: calc(100% + 12px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-right: 10px;
-  margin-right: 4px;
-  border-right: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.sidekick-slot .deck-pile {
-  width: 76px;
-}
-
-/* Miasto zajmuje resztę szerokości panelu; talia villainów jest dosunięta do prawej */
-.city-slot {
-  flex: 1;
-  min-width: 0;
-}
-
 .city-row {
   display: flex;
-  gap: 12px;
   align-items: flex-start;
+  gap: var(--board-gap);
 }
 
-.city-row .row {
-  flex: 0 0 auto;
+.city-grid,
+.hq-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, var(--board-card-size)));
+  gap: var(--board-gap);
+  min-width: 0;
+  width: var(--board-lane-width);
+  flex: 0 0 var(--board-lane-width);
 }
 
-.city-row .deck-pile {
-  margin-left: auto;
+.board-card-slot {
+  min-width: 0;
+  text-align: center;
 }
 
-.city-deck-group {
+.board-card-slot .card,
+.board-card-slot .slot-empty,
+.board-card-slot .destroyed-city-token,
+.mastermind-slot > .card,
+.city-support > .deck-pile,
+.deck-end > .deck-pile {
+  width: var(--board-card-size);
+}
+
+.city-row > .deck-pile {
+  width: var(--board-card-size);
+}
+
+.city-support {
   display: flex;
-  flex: 0 0 auto;
   align-items: flex-start;
-  gap: 8px;
-  margin-left: auto;
+  gap: var(--board-gap);
+  flex: 0 0 auto;
 }
 
-.city-deck-group > .deck-pile {
+.city-support > .deck-pile {
   margin-left: 0;
 }
 
-.city-deck-group > .nega-bomb-pile {
-  width: 58px;
+.city-support > .nega-bomb-pile {
+  width: var(--board-card-size);
   margin-top: 20px;
 }
 
@@ -152,138 +159,183 @@
   white-space: normal;
 }
 
-/* Rekrutacja: prawa krawędź talii bohaterów = krawędź talii villainów */
-.recruit-row {
-  position: relative;
-  padding-right: var(--board-inset);
+.section-block-hq {
+  margin-top: 24px;
+  padding-bottom: 8px;
 }
 
-/* Zagrane karty + talia gracza */
-.row-with-deck {
+.section-heading {
+  margin: 0 0 10px;
+  font-size: var(--board-label-size);
+}
+
+.hq-layout {
+  position: relative;
+  width: var(--board-lane-width);
+}
+
+/* Utilities stay beside the lane, so they never change the City/HQ column origin. */
+.hq-utility {
+  position: absolute;
+  right: calc(100% + var(--board-gap));
+  top: calc(-1 * (var(--board-label-size) * 1.2 + 6px));
   display: flex;
+  align-items: flex-start;
+  gap: var(--board-gap);
+}
+
+.officer-slot,
+.sidekick-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.hq-utility-label {
+  min-height: calc(var(--board-label-size) * 1.2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--board-label-size);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.officer-slot {
+  padding-right: var(--board-gap);
+  border-right: 1px solid var(--line);
+}
+
+.sidekick-slot .deck-pile,
+.hq-layout .deck-pile {
+  width: var(--board-card-size);
+}
+
+.deck-end {
+  position: absolute;
+  left: calc(100% + var(--board-gap));
+  top: 0;
+}
+
+.deck-end > .deck-pile {
+  margin-left: 0;
+}
+
+/* Played cards retain their own flexible row below the board. */
+.row-with-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: flex-start;
   padding-right: var(--board-inset);
 }
 
 .row-with-deck .row {
-  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.section-block-played {
+  width: 100%;
+  margin-left: 0;
+}
+
+.section-block-played .section-heading {
+  position: relative;
+  z-index: 51;
+  margin-left: 0;
+}
+
+.deck-group {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.deck-group > .deck-pile:nth-child(2) {
+  position: static;
+  margin-left: 0;
 }
 
 @media (max-width: 700px) {
   .board-top {
-    flex-direction: column;
+    grid-template-columns: var(--board-utility-width) minmax(0, 1fr);
   }
 
   .additional-masterminds {
     right: calc(100% + 4px);
     gap: 3px;
   }
-
 }
 
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .board-top,
-  .city-row,
-  .recruit-row,
-  .row-with-deck {
-    width: 100%;
+  .board-top {
+    width: fit-content;
     max-width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .recruit-row,
-  .row-with-deck {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .recruit-row {
-    gap: 4px;
+    margin-inline: auto;
+    padding: 8px;
   }
 
   .zone-title {
     min-height: 20px;
     margin-bottom: 4px;
-    font-size: 10px;
+    font-size: var(--board-label-size);
   }
 
-  .officer-slot {
-    padding-right: 4px;
-    margin-right: 0;
-    font-size: 8px;
+  .section-block-hq {
+    margin-top: 10px;
+    padding-bottom: 6px;
   }
 
+  .app {
+    --board-card-size: clamp(52px, 13vh, 80px);
+    --board-gap: 4px;
+    --board-utility-width: calc(var(--board-card-size) + var(--board-card-size) + var(--board-gap) + var(--board-gap) + 4px);
+    --board-lane-width: calc(
+      var(--board-card-size) + var(--board-card-size) + var(--board-card-size) +
+      var(--board-card-size) + var(--board-card-size) +
+      var(--board-gap) + var(--board-gap) + var(--board-gap) + var(--board-gap)
+    );
+    --board-label-size: 14px;
+  }
+
+  .section-heading {
+    margin-bottom: 5px;
+    font-size: var(--board-label-size);
+  }
+
+  .officer-slot,
   .sidekick-slot {
-    position: static;
-    width: 40px;
-    padding-right: 0;
-    margin-right: 0;
-    font-size: 8px;
+    gap: 3px;
+    font-size: var(--board-label-size);
   }
 
-  .sidekick-slot .deck-pile {
-    width: 40px;
+  .hq-utility-label {
+    min-height: calc(var(--board-label-size) * 1.1);
+    font-size: var(--board-label-size);
   }
 
-  .board-top,
-  .city-row,
-  .recruit-row,
-  .row-with-deck {
+  .hq-utility {
+    top: calc(-1 * (var(--board-label-size) * 1.1 + 3px));
+  }
+
+  .city-support > .deck-pile,
+  .deck-end > .deck-pile,
+  .deck-group > .deck-pile {
+    margin-left: 3px;
+  }
+
+  .city-support {
     flex-wrap: wrap;
   }
 
-  .city-slot,
-  .mastermind-slot {
-    min-width: 0;
-  }
-
-  .city-slot {
-    flex: 0 1 auto;
-  }
-
-  .row-with-deck .row {
-    flex: 0 1 auto;
-  }
-
-  .city-row .deck-pile {
-    margin-left: 0;
-  }
-
-  .board-top,
-  .row-with-deck {
-    width: fit-content;
-    max-width: 100%;
-  }
-
-  .recruit-row {
-    padding-left: 6px;
-  }
-
-  .row-with-deck {
-    padding-left: 6px;
-  }
-
-  .city-row .deck-pile {
-    margin-left: 6px;
-  }
-
-  .city-deck-group {
-    gap: 6px;
-    margin-left: 6px;
-  }
-
-  .city-deck-group > .deck-pile {
-    margin-left: 0;
-  }
-
-  .city-deck-group > .nega-bomb-pile {
-    width: 40px;
+  .city-support > .nega-bomb-pile {
     margin-top: 12px;
-  }
-
-  .nega-bomb-pile.deck-empty .deck-label {
-    margin-top: 0;
   }
 
   .nega-bomb-pile .deck-count {
@@ -297,103 +349,31 @@
     padding: 1px 2px;
     font-size: 8px;
   }
-}
-
-@media (min-width: 601px) and (max-height: 500px) and (orientation: landscape) {
-  .board-top {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    width: fit-content;
-    max-width: 100%;
-    margin-inline: auto;
-    gap: 10px;
-    padding: 8px;
-  }
-
-  .board-top,
-  .recruit-row {
-    justify-content: center;
-  }
-
-  .city-slot {
-    flex: 0 1 auto;
-  }
-
-  .city-row,
-  .recruit-row {
-    justify-content: center;
-  }
-
-  .section-block {
-    max-width: 100%;
-    margin-inline: auto;
-  }
-
-  .section-block-hq {
-    width: fit-content;
-  }
-
-  .section-block-played {
-    width: min(100%, 720px);
-  }
-
-  .section-heading {
-    width: 100%;
-    margin-inline: 0;
-  }
-
-  .section-block-hq .recruit-row {
-    width: fit-content;
-    margin-inline: 0;
-  }
-
-  .city-slot .zone-title {
-    display: flex;
-    align-items: center;
-    width: 100%;
-  }
-
-  .city-slot .zone-title::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    margin-left: 8px;
-    background: linear-gradient(90deg, var(--line), transparent);
-  }
-
-  .city-row,
-  .recruit-row,
-  .row-with-deck,
-  .city-row .row {
-    flex-wrap: nowrap;
-  }
 
   .row-with-deck {
-    width: min(100%, 720px);
-    max-width: 100%;
-    margin-inline: auto;
+    width: calc(var(--board-lane-width) + var(--board-gap) + var(--board-card-size));
+    grid-template-columns: var(--board-lane-width) var(--board-card-size);
+    padding-right: 0;
+    gap: 4px;
+  }
+
+  .row-with-deck .row {
     min-width: 0;
     overflow: hidden;
   }
 
-  .row-with-deck .row {
-    flex: 1 1 auto;
-    min-width: 0;
-    flex-wrap: wrap;
-    justify-content: center;
-    overflow: visible;
+  .deck-group {
+    gap: 3px;
   }
+}
 
-  .row-with-deck .deck-group {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-
+@media (min-width: 601px) and (max-height: 500px) and (orientation: landscape) {
   .board-top {
-    margin-bottom: 0;
+    --board-card-size: clamp(52px, 14vh, 68px);
+    gap: 10px;
   }
 
-  .city-row .deck-pile {
-    margin-left: 6px;
+  .additional-masterminds {
+    top: 24px;
   }
 }

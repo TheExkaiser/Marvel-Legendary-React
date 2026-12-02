@@ -335,6 +335,7 @@ function GameScreen({
           />          
         </div>
 
+        <div className="board-lane">
         <div className="city-slot">
           <div className="zone-title">
             City (<span
@@ -356,9 +357,9 @@ function GameScreen({
             ))}
           </div>
           <div className="city-row">
-            <div className="row">
+            <div className="city-grid">
               {state.city.map((instance, i) => (
-                <div key={i}>
+                <div className="board-card-slot" key={i}>
                   {state.cityDestroyed?.[i] ? (
                     <div className="destroyed-city-token" title="Destroyed City">
                       <img
@@ -386,7 +387,7 @@ function GameScreen({
                 </div>
               ))}
             </div>
-            <div className="city-deck-group">
+            <div className="city-support">
               <DeckPile count={state.villainDeck.length} />
               {scheme.id === 'gotg_intergalactic_kree_nega_bomb' && (
                 <DeckPile
@@ -426,36 +427,37 @@ function GameScreen({
             )}
           </div>
         </div>
-      </div>
 
-      {/* ===== Rekrutacja: oficer + HQ + talia bohaterów (po prawej) ===== */}
       <section className="section-block section-block-hq">
         <h2 className="section-heading">HQ</h2>
-        <div className="row recruit-row">
+        <div className="hq-layout">
+        <div className="hq-utility">
         {state.sidekickCardId && (
           <div className="sidekick-slot">
+            <div className="hq-utility-label">Sidekicks</div>
             <DeckPile
               count={state.sidekickStack.length}
               deckId="sidekick-stack"
               topCard={state.cards[state.sidekickCardId]}
-              showCount={false}
               highlight={canAffordSidekick(state) ? 'buy' : undefined}
               onClick={state.sidekickStack.length > 0 ? () => act((s) => recruitSidekick(s)) : undefined}
             />
-            <div>Recruit: 2</div>
           </div>
         )}
-        <div className="officer-slot">
-          {state.officerDeck.length > 0 && (
-            <CardView
-              data={state.cards[state.officerCardId]}
-              flipId={state.officerDeck[state.officerDeck.length - 1].instanceId}
-              onClick={() => act((s) => recruitOfficer(s))}
+        {state.officerDeck.length > 0 && (
+          <div className="officer-slot">
+            <div className="hq-utility-label">S.H.I.E.L.D. Officers</div>
+            <DeckPile
+              count={state.officerDeck.length}
+              deckId="officer-deck"
+              topCard={state.cards[state.officerCardId]}
               highlight={canAffordOfficer(state) ? 'buy' : undefined}
+              onClick={() => act((s) => recruitOfficer(s))}
             />
-          )}
-          <div>Remaining: {state.officerDeck.length}</div>
+          </div>
+        )}
         </div>
+        <div className="hq-grid">
         {state.hq.map((instance, i) => {
           const explosions = state.hqExplosions?.[i] ?? 0
           const destroyed = state.hqDestroyed?.[i] ?? false
@@ -463,7 +465,7 @@ function GameScreen({
           const hqVillain = scheme.canFightVillainsInHq === true && !!hqData &&
             (hqData.villainGroup !== undefined || hqData.henchman === true)
           return (
-            <div key={instance?.instanceId ?? `hq-${i}`}>
+            <div className="board-card-slot" key={instance?.instanceId ?? `hq-${i}`}>
               {instance ? (
                 <CardView
                   data={state.cards[instance.cardId]}
@@ -502,13 +504,13 @@ function GameScreen({
             </div>
           )
         })}
+        </div>
         <div className="deck-end">
           <DeckPile count={state.heroDeck.length} deckId="hero-deck" />
         </div>
         </div>
       </section>
-
-      {/* ===== Zagrane karty + talia gracza (po prawej) ===== */}
+      {/* ===== Zagrane karty + talia gracza (w osi planszy) ===== */}
       <section className="section-block section-block-played">
         <h2 className="section-heading">Played ({playedRow.length})</h2>
         <div className="row-with-deck">
@@ -563,6 +565,8 @@ function GameScreen({
         </div>
         </div>
       </section>
+      </div>
+      </div>
 
       {/* ===== Ręka: wachlarz przyklejony do dołu ekranu ===== */}
       <div className="hand-dock">

@@ -92,7 +92,7 @@ body {
 .app {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 60px 16px 280px; /* góra: pasek logu, dół: miejsce na stałe panele */
+  padding: 20px 16px 280px; /* góra: pasek logu, dół: miejsce na stałe panele */
   user-select: none;
 }
 
@@ -177,7 +177,7 @@ summary:focus-visible {
 
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
   .app {
-    padding: 40px 8px 150px;
+    padding: 16px 8px 150px;
   }
 
   .row {
@@ -192,7 +192,7 @@ summary:focus-visible {
     width: 100%;
     max-width: 1000px;
     margin: 0 auto;
-    padding: 18px 8px 96px;
+    padding: 10px 8px 96px;
   }
 
   .row {
