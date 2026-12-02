@@ -46,18 +46,42 @@
 .additional-masterminds {
   position: absolute;
   z-index: 3;
-  top: 33px;
+  top: calc(44px + 10px);
   right: calc(100% + 10px);
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  gap: 6px;
   pointer-events: none;
 }
 
 .additional-mastermind {
+  position: relative;
   pointer-events: auto;
   text-align: center;
+}
+
+.additional-mastermind > .markers {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+}
+
+.additional-mastermind-stack {
+  width: var(--board-card-size);
+  pointer-events: auto;
+}
+
+.additional-mastermind-stack .deck-pile {
+  width: var(--board-card-size);
+  margin-left: 0;
+}
+
+.additional-mastermind-choice {
+  flex: 0 0 var(--board-card-size);
+  text-align: center;
+}
+
+.additional-mastermind-choice .card,
+.additional-mastermind-choice .deck-pile {
+  width: var(--board-card-size);
 }
 
 .zone-title {
@@ -269,7 +293,7 @@
 
   .additional-masterminds {
     right: calc(100% + 4px);
-    gap: 3px;
+    top: calc(20px + 4px);
   }
 }
 
@@ -374,6 +398,17 @@
   }
 
   .additional-masterminds {
-    top: 24px;
+    top: calc(20px + 4px);
   }
+}
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .additional-mastermind-stack,
+  .additional-mastermind-stack .deck-pile,
+  .additional-mastermind-choice,
+  .additional-mastermind-choice .card,
+  .additional-mastermind-choice .deck-pile {
+    width: var(--board-card-size);
+  }
+
 }

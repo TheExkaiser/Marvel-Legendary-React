@@ -133,6 +133,7 @@ function GameScreen({
     return orderA - orderB || dataA.name.localeCompare(dataB.name)
   })
   const [viewingCaptivesOf, setViewingCaptivesOf] = useState<string | null>(null)
+  const [additionalMastermindsOpen, setAdditionalMastermindsOpen] = useState(false)
   
   const [viewingPile, setViewingPile] = useState<'victory' | 'ko' | 'discard' | 'teleport' | 'escaped' | null>(null)
 
@@ -144,6 +145,48 @@ function GameScreen({
   const [resourceDeltaEventId, setResourceDeltaEventId] = useState(0)
   const victoryPoints = sumVictoryPoints(state, victoryPile(state))
   const playerShards = state.shards ?? 0
+  const additionalMasterminds = (state.masterminds ?? []).filter((mastermind) =>
+    mastermind.instanceId !== state.mastermind.instanceId &&
+    !(state.defeatedMastermindIds ?? []).includes(mastermind.instanceId),
+  )
+
+  const renderAdditionalMastermind = (mastermind: CardInstance, closeAfterClick = false) => {
+    const faceDown = mastermind.cardId === 'secret-wars-2-king-hyperion' &&
+      state.city.some((card) => card?.instanceId === mastermind.instanceId)
+
+    return (
+      <>
+        <div className="markers">
+          {state.singleFightMasterminds?.includes(mastermind.instanceId)
+            ? 'Mastermind'
+            : `Tactics: ${state.mastermindTactics?.[mastermind.instanceId]?.length ?? 0}`}
+        </div>
+        <CardView
+          data={state.cards[mastermind.cardId]}
+          onClick={faceDown ? undefined : () => {
+            if (closeAfterClick) setAdditionalMastermindsOpen(false)
+            act((s, ui) => fightMastermind(s, ui, mastermind.instanceId))
+          }}
+          highlight={faceDown ? undefined : canAffordMastermindTarget(state, mastermind) ? 'attack' : undefined}
+          effectiveStrength={getEffectiveStrength(state, mastermind)}
+          strengthResource={negativeZoneActive ? 'recruit' : 'attack'}
+          capturedCards={getCapturedCards(state, mastermind.instanceId)}
+          shards={shardsOn(state, mastermind)}
+          faceDown={faceDown}
+        />
+        {mastermindStackTop(state, mastermind.instanceId) && (
+          <DeckPile
+            count={state.mastermindHeroStacks?.[mastermind.instanceId]?.length ?? 0}
+            deckId={`mastermind-stack-${mastermind.instanceId}`}
+            topCard={state.cards[mastermindStackTop(state, mastermind.instanceId)!.cardId]}
+            label="Stacked Heroes (recruit the top card)"
+            onClick={() => act((s) => recruitFromMastermindStack(s, mastermind.instanceId))}
+            highlight={canAffordMastermindStack(state, mastermind.instanceId) ? 'buy' : undefined}
+          />
+        )}
+      </>
+    )
+  }
   const mastermindActions = (scheme.mastermindActions ?? [])
     .filter((action) => action.canActivate(state))
     .map((action) => ({
@@ -287,46 +330,35 @@ function GameScreen({
       {/* ===== Mastermind (po lewej) + Miasto + talia villainów (po prawej) ===== */}
       <div className="board-top">
         <div className="mastermind-slot">
-          <div className="additional-masterminds">
-            {(state.masterminds ?? []).filter((mastermind) =>
-              mastermind.instanceId !== state.mastermind.instanceId &&
-              !(state.defeatedMastermindIds ?? []).includes(mastermind.instanceId),
-            ).map((mastermind) => (
-              <div className="additional-mastermind" key={mastermind.instanceId}>
-                {(() => {
-                  const faceDown = mastermind.cardId === 'secret-wars-2-king-hyperion' &&
-                    state.city.some((card) => card?.instanceId === mastermind.instanceId)
-                  return <>
-                <div className="markers">
-                  {state.singleFightMasterminds?.includes(mastermind.instanceId)
-                    ? 'Mastermind'
-                    : `Tactics: ${state.mastermindTactics?.[mastermind.instanceId]?.length ?? 0}`}
+          {additionalMasterminds.length > 0 && (
+            <div className="additional-masterminds">
+              {additionalMasterminds.length === 1 ? (
+                <div className="additional-mastermind">
+                  {renderAdditionalMastermind(additionalMasterminds[0])}
                 </div>
-                <CardView
-                  data={state.cards[mastermind.cardId]}
-                  onClick={faceDown ? undefined : () => act((s, ui) => fightMastermind(s, ui, mastermind.instanceId))}
-                  highlight={faceDown ? undefined : canAffordMastermindTarget(state, mastermind) ? 'attack' : undefined}
-                  effectiveStrength={getEffectiveStrength(state, mastermind)}
-                  strengthResource={negativeZoneActive ? 'recruit' : 'attack'}
-                  capturedCards={getCapturedCards(state, mastermind.instanceId)}
-                  shards={shardsOn(state, mastermind)}
-                  faceDown={faceDown}
-                />
-                {mastermindStackTop(state, mastermind.instanceId) && (
+              ) : (
+                <div
+                  className="additional-mastermind-stack"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Show ${additionalMasterminds.length} additional masterminds`}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setAdditionalMastermindsOpen(true)
+                    }
+                  }}
+                >
                   <DeckPile
-                    count={state.mastermindHeroStacks?.[mastermind.instanceId]?.length ?? 0}
-                    deckId={`mastermind-stack-${mastermind.instanceId}`}
-                    topCard={state.cards[mastermindStackTop(state, mastermind.instanceId)!.cardId]}
-                    label="Stacked Heroes (recruit the top card)"
-                    onClick={() => act((s) => recruitFromMastermindStack(s, mastermind.instanceId))}
-                    highlight={canAffordMastermindStack(state, mastermind.instanceId) ? 'buy' : undefined}
+                    count={additionalMasterminds.length}
+                    deckId="additional-masterminds"
+                    topCard={state.cards[additionalMasterminds[0].cardId]}
+                    onClick={() => setAdditionalMastermindsOpen(true)}
                   />
-                )}
-                  </>
-                })()}
-              </div>
-            ))}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="zone-title">Tactics: {state.tactics.length}</div>
           <CardView
             data={state.cards[state.mastermind.cardId]}
@@ -648,6 +680,24 @@ function GameScreen({
       </button>
 
       {/* ===== Popupy: wybór karty, wybór opcji, info, jeńcy ===== */}
+      {additionalMastermindsOpen && (
+        <div className="modal-overlay" onClick={() => setAdditionalMastermindsOpen(false)}>
+          <div
+            className="modal-content additional-masterminds-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Additional Masterminds ({additionalMasterminds.length})</h3>
+            <div className="pile-grid additional-masterminds-list">
+              {additionalMasterminds.map((mastermind) => (
+                <div className="additional-mastermind-choice" key={mastermind.instanceId}>
+                  {renderAdditionalMastermind(mastermind, true)}
+                </div>
+              ))}
+            </div>
+            <p className="dismiss-hint">Press anywhere to close</p>
+          </div>
+        </div>
+      )}
       {cardPrompt && (
         <ChoicePrompt
           state={state}
