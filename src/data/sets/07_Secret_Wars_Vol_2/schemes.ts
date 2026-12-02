@@ -12,7 +12,7 @@ import { shuffle } from '../../../engine/random'
 import { fatefulResurrectionTactic } from '../../../engine/tacticReturn'
 import type { UiAdapter } from '../../../engine/ui'
 import { enterCity, escapeVillain, playTopVillainCard } from '../../../engine/villainPhase'
-import { gainVillainAsHero } from '../../../engine/cardData'
+import { restoreHeroFromVillain } from '../../../engine/cardData'
 import { CITY_NAMES } from '../../../engine/constants'
 
 // Secret Wars: Twisty 1-3 dodają do gry po jednym losowym innym Mastermindzie z jednym Tacticiem
@@ -281,7 +281,7 @@ const THE_MARK_OF_KHONSHU: SchemeDef = {
     const data = state.cards[villain.cardId]
     if (data.hero) {
       state.discard.push(villain)
-      gainVillainAsHero(state, villain, { attack: data.attack, recruit: data.recruit, cost: data.cost })
+      restoreHeroFromVillain(state, villain)
     } else state.defeated.push(villain)
   },
   onVillainEscaped: (state, villain) => {

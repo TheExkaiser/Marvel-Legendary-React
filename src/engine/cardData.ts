@@ -38,6 +38,26 @@ export function gainVillainAsHero(
   }
 }
 
+/** Przywraca kartę Bohatera używaną chwilowo jako Villain przez Scheme.
+ * Zachowuje jej drukowany tekst, klasy, drużynę i zdolność zarejestrowaną
+ * pod oryginalnym cardId — w przeciwieństwie do zwykłego Villain → Hero. */
+export function restoreHeroFromVillain(state: GameState, instance: CardInstance): void {
+  const base = state.cards[instance.cardId]
+  state.instanceOverrides = {
+    ...state.instanceOverrides,
+    [instance.instanceId]: {
+      abilityId: instance.cardId,
+      data: {
+        hero: base.hero,
+        strength: undefined,
+        villainGroup: undefined,
+        henchman: undefined,
+        kind: undefined,
+      },
+    },
+  }
+}
+
 /** Stos punktowany na koniec gry: Victory Pile + zdobyte Villainy, które leżą w taliach (Mind Control: "you still get its VP"). */
 export function victoryPile(state: GameState): CardInstance[] {
   const owned = [...state.deck, ...state.hand, ...state.played, ...state.discard, ...(state.teleported ?? [])]
